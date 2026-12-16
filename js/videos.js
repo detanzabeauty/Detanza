@@ -1,5 +1,6 @@
 /* DetanZa — How to Use page: video gallery with product filter */
-DZ.ready.then(({ products, videos }) => {
+DZ.ready.then(({ products, videos: all }) => {
+  const videos = all.filter((v) => v.type !== 'review');
   const { esc, videoCard } = DZ;
   const grid = document.getElementById('videoGrid');
   const filter = document.getElementById('videoFilter');

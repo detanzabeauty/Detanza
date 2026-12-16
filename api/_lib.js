@@ -149,6 +149,7 @@ export function normalizeContent(input) {
       id: id(v.id),
       title: str(v.title, 150),
       description: str(v.description, 1000),
+      type: v.type === 'review' ? 'review' : 'howto',
       source: v.source === 'youtube' ? 'youtube' : 'upload',
       url: url(v.url),
       poster: url(v.poster),

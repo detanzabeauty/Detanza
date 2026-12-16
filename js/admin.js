@@ -408,6 +408,7 @@ function renderVideos() {
           <div class="item-meta">
             <span class="tag">${v.source === 'youtube' ? 'YouTube' : 'Uploaded'}</span>
             <span>${product ? esc(product.name) : 'General'}</span>
+            ${v.type === 'review' ? '<span class="tag tag-pink">Review</span>' : ''}
             ${v.visible === false ? '<span class="tag tag-grey">Hidden</span>' : ''}
           </div>
         </div>
@@ -538,7 +539,7 @@ productForm.addEventListener('submit', (e) => {
     const mrp = valOf(productForm, 'mrp');
     const buyLink = valOf(productForm, 'buyLink');
     if (!name) throw new Error('Please enter the product name.');
-    if (price === '' || Number(price) < 0) throw new Error('Please enter a valid selling price.');
+    if (price !== '' && Number(price) < 0) throw new Error('Please enter a valid selling price.');
     if (mrp !== '' && Number(mrp) < 0) throw new Error('MRP cannot be negative.');
     if (buyLink && !isHttpUrl(buyLink)) throw new Error('Buy link must start with https://');
 
@@ -549,7 +550,7 @@ productForm.addEventListener('submit', (e) => {
       category: valOf(productForm, 'category'),
       size: valOf(productForm, 'size'),
       badge: valOf(productForm, 'badge'),
-      price: Number(price),
+      price: price === '' ? null : Number(price),
       mrp: mrp === '' ? null : Number(mrp),
       image: productImage.get(),
       gallery: productGallery.get(),
@@ -596,6 +597,7 @@ function openVideo(v = null) {
     '<option value="">— General (not linked to a product) —</option>' +
     content.products.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
   select.value = v?.productId || '';
+  fieldOf(videoForm, 'type').value = v?.type || 'howto';
   const source = v?.source || 'upload';
   $(`input[name="source"][value="${source}"]`, videoForm).checked = true;
   videoFile.set(source === 'upload' ? v?.url : '');
@@ -623,6 +625,7 @@ videoForm.addEventListener('submit', (e) => {
 
     const video = {
       id: editingVideoId || makeId(title),
+      type: fieldOf(videoForm, 'type').value,
       title,
       description: valOf(videoForm, 'description'),
       productId: fieldOf(videoForm, 'productId').value,

@@ -24,7 +24,9 @@ DZ.ready.then(({ settings, products, videos }) => {
   const off = discount(p);
   const buy = buyLink(p, settings);
   const ask = waLink(settings.whatsapp, `Hi DetanZa, I have a question about ${p.name}.`);
-  const related = videos.filter((v) => v.productId === p.id);
+  const linked = videos.filter((v) => v.productId === p.id);
+  const related = linked.filter((v) => v.type !== 'review');
+  const reviews = linked.filter((v) => v.type === 'review');
 
   const mainImg = images.length
     ? `<img id="pdpMainImg" src="${esc(img(images[0], 1000))}" alt="${esc(p.name)}">`
@@ -53,10 +55,17 @@ DZ.ready.then(({ settings, products, videos }) => {
         </div>
         ${p.price != null ? `<p class="tax-note">Inclusive of all taxes</p>` : ''}
         <div class="pdp-actions">
-          <a class="btn ${buy.wa ? 'btn-wa' : 'btn-primary'}" href="${esc(buy.href)}" ${buy.external ? 'target="_blank" rel="noopener"' : ''}>${buy.wa ? ICONS.wa : ''}${esc(buy.label)}</a>
+          ${buy.wa ? `<a class="btn btn-wa" href="#orderForm">${ICONS.wa}${esc(buy.label)}</a>` : `<a class="btn btn-primary" href="${esc(buy.href)}" ${buy.external ? 'target="_blank" rel="noopener"' : ''}>${esc(buy.label)}</a>`}
           ${ask && !buy.wa ? `<a class="btn btn-light" href="${esc(ask)}" target="_blank" rel="noopener">${ICONS.wa} Ask a question</a>` : ''}
           ${related.length ? `<a class="btn btn-outline" href="#howto">Watch How to Use</a>` : ''}
         </div>
+        ${buy.wa ? `<form class="order-form" id="orderForm">
+          <h2>Order details</h2>
+          <label>Quantity<input name="qty" type="number" min="1" max="20" value="1" required></label>
+          <label>Your name<input name="name" autocomplete="name" required></label>
+          <label class="wide">Delivery address with pincode<textarea name="address" rows="2" autocomplete="street-address" required></textarea></label>
+          <button class="btn btn-wa wide" type="submit">${ICONS.wa}Send order on WhatsApp</button>
+        </form>` : ''}
         ${p.description ? `<div class="pdp-block"><h2>Description</h2><p>${esc(p.description)}</p></div>` : ''}
         ${(p.benefits || []).length ? `<div class="pdp-block"><h2>Key Benefits</h2><ul class="benefit-list">${p.benefits.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></div>` : ''}
         ${(p.howToUse || []).length ? `<div class="pdp-block"><h2>How to Use</h2><ol class="step-list">${p.howToUse.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}
@@ -68,7 +77,20 @@ DZ.ready.then(({ settings, products, videos }) => {
       <section id="howto" style="padding-bottom:56px">
         <div class="section-head"><div><h2>How to Use — Video</h2><p>Watch and follow along.</p></div></div>
         <div class="video-grid">${related.map((v) => videoCard(v, products)).join('')}</div>
+      </section>` : ''}
+    ${reviews.length ? `
+      <section style="padding-bottom:56px">
+        <div class="section-head"><div><h2>Customer Reviews</h2></div></div>
+        <div class="video-grid">${reviews.map((v) => videoCard(v, products)).join('')}</div>
       </section>` : ''}`;
+
+  // Order form → pre-filled WhatsApp message
+  document.getElementById('orderForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const text = `Hi DetanZa, I want to order:\n${p.name} × ${f.get('qty')}\nName: ${f.get('name')}\nAddress: ${f.get('address')}`;
+    window.open(waLink(settings.whatsapp, text), '_blank', 'noopener');
+  });
 
   // Gallery thumbnails
   root.querySelectorAll('.pdp-thumbs button').forEach((btn) =>

@@ -43,7 +43,7 @@
       </div>
       <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
         <button type="button" role="tab" class="admin-tab" data-tab="products" aria-selected="true">Products <span class="count" id="productCount">0</span></button>
-        <button type="button" role="tab" class="admin-tab" data-tab="videos" aria-selected="false">How-to Videos <span class="count" id="videoCount">0</span></button>
+        <button type="button" role="tab" class="admin-tab" data-tab="videos" aria-selected="false">Videos <span class="count" id="videoCount">0</span></button>
         <button type="button" role="tab" class="admin-tab" data-tab="settings" aria-selected="false">Site Settings</button>
       </nav>
     </header>
@@ -65,8 +65,8 @@
       <section class="panel" id="panel-videos" role="tabpanel" hidden>
         <div class="panel-head">
           <div>
-            <h2>How-to-Use Videos</h2>
-            <p>Upload a video file or paste a YouTube link, and link it to a product.</p>
+            <h2>Videos</h2>
+            <p>How-to-use and customer review videos. Upload a file or paste a YouTube link.</p>
           </div>
           <button class="btn btn-primary" type="button" id="addVideoBtn">+ Add video</button>
         </div>
@@ -150,7 +150,7 @@
         <datalist id="categoryOptions"></datalist>
         <datalist id="badgeOptions"><option value="Bestseller"><option value="New"><option value="Limited"><option value="Sale"></datalist>
         <div class="grid-2">
-          <label class="field"><span>Selling price (₹) *</span><input name="price" type="number" min="0" step="0.01" required></label>
+          <label class="field"><span>Selling price (₹) <small>(optional)</small></span><input name="price" type="number" min="0" step="0.01"></label>
           <label class="field"><span>MRP (₹) <small>(optional, shows discount)</small></span><input name="mrp" type="number" min="0" step="0.01"></label>
         </div>
         <div class="field"><span>Main image</span><div data-media="image"></div></div>
@@ -187,6 +187,7 @@
       <div class="editor-body">
         <label class="field"><span>Video title *</span><input name="title" required maxlength="150" placeholder="e.g. How to use DetanZa De-Tan Pack"></label>
         <label class="field"><span>Short description</span><textarea name="description" rows="2" maxlength="1000"></textarea></label>
+        <label class="field"><span>Video type</span><select name="type"><option value="howto">How to use</option><option value="review">Customer review</option></select></label>
         <label class="field"><span>Related product</span><select name="productId"></select></label>
 
         <div class="field">

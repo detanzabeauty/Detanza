@@ -59,10 +59,13 @@ DZ.ready.then(({ settings, products, videos }) => {
   render();
 
   // Latest videos (up to 3)
-  if (videos.length) {
-    document.getElementById('videoGrid').innerHTML = videos.slice(0, 3).map((v) => videoCard(v, products)).join('');
-    document.getElementById('videos').hidden = false;
-  }
+  const fill = (sectionId, gridId, list) => {
+    if (!list.length) return;
+    document.getElementById(gridId).innerHTML = list.slice(0, 3).map((v) => videoCard(v, products)).join('');
+    document.getElementById(sectionId).hidden = false;
+  };
+  fill('videos', 'videoGrid', videos.filter((v) => v.type !== 'review'));
+  fill('reviews', 'reviewGrid', videos.filter((v) => v.type === 'review'));
 
   // Contact cards
   const cards = [];

@@ -36,8 +36,8 @@ export default {
       mrp: null,
       size: '',
       badge: 'New Launch',
-      image: `${TV}/box-3d.webp`,
-      gallery: [`${TV}/front.webp`, `${TV}/directions.webp`, `${TV}/ingredients.webp`],
+      image: `${TV}/kit.jpg`,
+      gallery: [`${TV}/box-3d.webp`, `${TV}/front.webp`, `${TV}/directions.webp`, `${TV}/ingredients.webp`],
       description:
         'Tan Vanish Cream is a complete de-tan kit with three parts: Gluta-Kojic Lotion, Gluta-Kojic Powder and Barrier Protect Pre & Post Polish Cream. ' +
         'Powered by Gluta, Kojic and AHA, it helps reduce tan in 20 minutes, deep-cleanses and brightens, and restores an even skin tone. It is pH balanced and gentle on skin.\n\n' +
@@ -74,5 +74,17 @@ export default {
       visible: true,
     },
   ],
-  videos: [],
+  videos: [
+    {
+      id: 'how-to-use-tan-vanish',
+      type: 'howto',
+      title: 'How to use Tan Vanish',
+      description: 'Patch test, mix, apply, wait and rinse: the steps in under a minute.',
+      source: 'upload',
+      url: '/videos/how-to-use-tan-vanish.mp4',
+      poster: `${TV}/video-poster.jpg`,
+      productId: 'tan-vanish-cream',
+      visible: true,
+    },
+  ],
 };
