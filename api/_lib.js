@@ -16,10 +16,6 @@ export const DEFAULT_CONTENT = defaults;
 /* ---------------- Auth: users and sessions live in MongoDB ---------------- */
 const hash = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
 
-export function safeEqual(a, b) {
-  return crypto.timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
-}
-
 export function passwordRecord(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   return { salt, hash: crypto.scryptSync(String(password), salt, 64).toString('hex') };
@@ -52,7 +48,10 @@ export async function endSession(req) {
   if (token) await (await getDb()).collection('sessions').deleteOne({ _id: hash(token) });
 }
 
-export const publicUser = (u) => ({ id: u._id, name: u.name, role: u.role });
+export const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role, active: u.active !== false, lastLogin: u.lastLogin || null });
+
+export const cleanEmail = (v) => String(v || '').trim().toLowerCase().slice(0, 120);
+export const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 /** The logged-in admin user, or null. */
 export async function getUser(req) {
@@ -62,7 +61,7 @@ export async function getUser(req) {
   const session = await db.collection('sessions').findOne({ _id: hash(token), expires: { $gt: new Date() } });
   if (!session) return null;
   const user = await db.collection('users').findOne({ _id: session.userId });
-  return user ? publicUser(user) : null;
+  return user && user.active !== false ? publicUser(user) : null;
 }
 
 /* ---------------- Rate limiting ---------------- */

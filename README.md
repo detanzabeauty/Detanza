@@ -31,7 +31,6 @@ Project → **Settings** → **Environment Variables** → add these for **Produ
 |---|---|
 | `MONGODB_URI` | your full MongoDB connection string (with username and password) |
 | `CLOUDINARY_URL` | `cloudinary://API_KEY:API_SECRET@CLOUD_NAME` (Cloudinary dashboard → API Keys) |
-| `ADMIN_PASSWORD` | one-time setup key, used only to create the first owner account |
 | `MONGODB_DB` | *(optional)* database name, default `detanza` |
 
 Then **Redeploy** (Deployments → ⋯ → Redeploy).
@@ -44,8 +43,13 @@ Open `https://www.detanza.com/admin`, log in, then:
 
 Changes appear on the public site within about 30 seconds (edge caching).
 ### Admin users
-On the first visit, `/admin` asks for the setup key and creates the **owner** account. After that, users and
-passwords are stored in MongoDB and managed in **Admin → Users** (roles: owner, staff).
+Log in at `/admin` with email and password. Users are stored in MongoDB (passwords hashed with scrypt) and managed
+in **Admin → Users**: add, edit, disable, remove, roles (owner, staff). Create the first owner, or recover a lost
+password, from this folder:
+
+```
+node scripts/create-admin.mjs you@example.com "Your Name"
+```
 
 ### Orders
 Order and inquiry forms are saved to **Admin → Orders**, then opened in WhatsApp. There is no online payment.
@@ -86,7 +90,7 @@ The QR code printed on the box opens `https://www.detanza.com/how-to-use`. Do no
 ```bash
 npm install
 npx vercel link        # once, to connect this folder to the Vercel project
-npx vercel env pull    # downloads MONGODB_URI, CLOUDINARY_URL, ADMIN_PASSWORD into .env.local
+npx vercel env pull    # downloads MONGODB_URI, CLOUDINARY_URL into .env.local
 npm run dev            # runs `vercel dev` with the API at http://localhost:3000
 ```
 

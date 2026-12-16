@@ -135,3 +135,5 @@ fieldset.card legend { font-weight: 600; color: var(--ink); padding: 0 6px; marg
 .order select { padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line); text-transform: capitalize; }
 .order .item-actions { justify-content: flex-end; flex-wrap: wrap; }
 #passwordForm h3, #userForm h3 { font-size: 16px; margin-bottom: 12px; }
+.show-pass { font-size: 13px; margin-bottom: 8px; display: flex; }
+#passwordForm { margin-top: 20px; }

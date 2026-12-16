@@ -20,10 +20,9 @@
       <img src="/logo-cropped.png" alt="DetanZa™" class="login-logo">
       <h1>Admin Panel</h1>
       <p id="loginIntro">Log in to manage orders, products and site content.</p>
-      <label class="field" data-setup hidden><span>Setup key <small>(the ADMIN_PASSWORD value, asked only once)</small></span><input type="password" id="setupKey" autocomplete="off"></label>
-      <label class="field" data-setup hidden><span>Your name</span><input id="setupName" maxlength="60" autocomplete="name"></label>
-      <label class="field"><span>Username</span><input id="loginUsername" autocomplete="username" autocapitalize="none" required></label>
+      <label class="field"><span>Email</span><input type="email" id="loginEmail" autocomplete="username" required></label>
       <label class="field"><span>Password</span><input type="password" id="loginPassword" autocomplete="current-password" required></label>
+      <label class="toggle show-pass"><input type="checkbox" id="showPass"><span>Show password</span></label>
       <p class="form-error" id="loginError" role="alert"></p>
       <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Log in</button>
       <a class="back-link" href="/">&larr; Back to website</a>
@@ -152,28 +151,20 @@
 
       <!-- Users -->
       <section class="panel" id="panel-users" role="tabpanel" hidden>
-        <div class="panel-head"><div><h2>Users</h2><p>Who can log in to this admin panel.</p></div></div>
+        <div class="panel-head">
+          <div><h2>Users</h2><p id="whoAmI"></p></div>
+          <button class="btn btn-primary" type="button" id="addUserBtn" hidden>+ Add user</button>
+        </div>
+        <div class="item-list" id="userList"></div>
         <form class="card" id="passwordForm">
           <h3>Change my password</h3>
-          <div class="grid-2">
+          <div class="grid-3">
             <label class="field"><span>Current password</span><input type="password" name="current" autocomplete="current-password" required></label>
             <label class="field"><span>New password <small>(8+ characters)</small></span><input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+            <label class="field"><span>Repeat new password</span><input type="password" name="repeat" autocomplete="new-password" minlength="8" required></label>
           </div>
           <button class="btn btn-primary btn-sm" type="submit">Change password</button>
         </form>
-        <div id="ownerUsers" hidden>
-          <form class="card" id="userForm">
-            <h3>Add a user</h3>
-            <div class="grid-2">
-              <label class="field"><span>Name</span><input name="name" maxlength="60" required></label>
-              <label class="field"><span>Username</span><input name="username" maxlength="30" pattern="[A-Za-z0-9._\-]{3,30}" autocapitalize="none" autocomplete="off" required></label>
-              <label class="field"><span>Password <small>(8+ characters)</small></span><input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
-              <label class="field"><span>Role</span><select name="role"><option value="staff">Staff: orders, products, content</option><option value="owner">Owner: everything, including users</option></select></label>
-            </div>
-            <button class="btn btn-primary btn-sm" type="submit">Add user</button>
-          </form>
-          <div class="item-list" id="userList"></div>
-        </div>
       </section>
     </main>
   </div>
@@ -255,6 +246,28 @@
       <footer class="editor-foot">
         <button type="button" class="btn btn-light" data-close>Cancel</button>
         <button type="submit" class="btn btn-primary" data-submit>Save video</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ================= User editor ================= -->
+  <dialog class="editor" id="userDialog" aria-labelledby="userDialogTitle">
+    <form id="userForm" method="dialog">
+      <header class="editor-head">
+        <h2 id="userDialogTitle">Add user</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">&times;</button>
+      </header>
+      <div class="editor-body">
+        <label class="field"><span>Name</span><input name="name" maxlength="60" required></label>
+        <label class="field"><span>Email (used to log in)</span><input name="email" type="email" maxlength="120" autocomplete="off" required></label>
+        <label class="field"><span>Password <small id="passHint"></small></span><input name="password" type="password" minlength="8" autocomplete="new-password"></label>
+        <label class="field"><span>Role</span><select name="role"><option value="staff">Staff: orders, products, content</option><option value="owner">Owner: everything, including users</option></select></label>
+        <div class="toggles"><label class="toggle"><input type="checkbox" name="active"><span>Account active (can log in)</span></label></div>
+        <p class="form-error" data-error role="alert"></p>
+      </div>
+      <footer class="editor-foot">
+        <button type="button" class="btn btn-light" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save user</button>
       </footer>
     </form>
   </dialog>

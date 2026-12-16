@@ -36,7 +36,6 @@ function youtubeId(url) {
 
 let content = null;
 let me = null;
-let needsSetup = false;
 
 /* ---------------- API ---------------- */
 async function api(method, path, body) {
@@ -302,7 +301,7 @@ function showLogin(message = '') {
   $('#loginView').hidden = false;
   $('#loginError').textContent = message;
   $$('dialog[open]').forEach((d) => d.close());
-  $('#loginUsername').focus();
+  $('#loginEmail').focus();
 }
 
 async function enterApp(user) {
@@ -317,13 +316,7 @@ async function enterApp(user) {
   await Promise.all([loadOrders(), loadUsers()]);
 }
 
-function setupMode(on) {
-  needsSetup = on;
-  $$('[data-setup]').forEach((el) => { el.hidden = !on; });
-  $('#loginIntro').textContent = on ? 'First time here: create the owner account.' : 'Log in to manage orders, products and site content.';
-  $('#loginBtn').textContent = on ? 'Create account' : 'Log in';
-  $('#loginPassword').autocomplete = on ? 'new-password' : 'current-password';
-}
+$('#showPass').addEventListener('change', (e) => { $('#loginPassword').type = e.target.checked ? 'text' : 'password'; });
 
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -331,15 +324,9 @@ $('#loginForm').addEventListener('submit', async (e) => {
   btn.disabled = true;
   $('#loginError').textContent = '';
   try {
-    const { user } = await api('POST', '/api/login', {
-      action: needsSetup ? 'setup' : 'login',
-      username: $('#loginUsername').value,
-      password: $('#loginPassword').value,
-      setupKey: $('#setupKey').value,
-      name: $('#setupName').value,
-    });
+    const { user } = await api('POST', '/api/login', { email: $('#loginEmail').value, password: $('#loginPassword').value });
     e.target.reset();
-    setupMode(false);
+    $('#loginPassword').type = 'password';
     await enterApp(user);
   } catch (err) {
     $('#loginError').textContent = err.message;
@@ -418,21 +405,35 @@ $('#orderList').addEventListener('click', async (e) => {
 });
 
 /* ---------------- Users ---------------- */
+let userRows = [];
+let editingUser = null;
+const userDialog = $('#userDialog');
+const userForm = $('#userForm');
+$$('[data-close]', userDialog).forEach((b) => b.addEventListener('click', () => userDialog.close()));
+
 function renderUsers(users) {
+  userRows = users;
+  const owner = me.role === 'owner';
+  $('#addUserBtn').hidden = !owner;
+  $('#whoAmI').textContent = `Signed in as ${me.email} (${me.role})`;
   $('#userList').innerHTML = users
     .map((u) => `
       <div class="order card">
-        <div class="order-head"><strong>${esc(u.name)}</strong><span class="tag">${esc(u.role)}</span><span class="order-date">@${esc(u.id)}</span></div>
-        ${u.id === me.id ? '<p>This is you.</p>' : `<div class="item-actions">
-          <button type="button" class="btn btn-light btn-sm" data-reset="${esc(u.id)}">Reset password</button>
-          <button type="button" class="icon-btn danger" data-remove-user="${esc(u.id)}" aria-label="Remove user">${ICON_TRASH}</button>
-        </div>`}
+        <div class="order-head">
+          <strong>${esc(u.name)}</strong><span class="tag tag-pink">${esc(u.role)}</span>
+          ${u.active ? '' : '<span class="tag tag-grey">Disabled</span>'}${u.id === me.id ? '<span class="tag">You</span>' : ''}
+          <span class="order-date">Last login: ${u.lastLogin ? esc(new Date(u.lastLogin).toLocaleString('en-IN')) : 'never'}</span>
+        </div>
+        <p>${esc(u.email)}</p>
+        ${owner ? `<div class="item-actions">
+          <button type="button" class="btn btn-light btn-sm" data-edit-user="${esc(u.id)}">Edit</button>
+          ${u.id === me.id ? '' : `<button type="button" class="icon-btn danger" data-remove-user="${esc(u.id)}" aria-label="Remove user">${ICON_TRASH}</button>`}
+        </div>` : ''}
       </div>`)
     .join('');
 }
 
 async function loadUsers() {
-  $('#ownerUsers').hidden = me.role !== 'owner';
   try {
     renderUsers((await api('GET', '/api/users')).users);
   } catch (err) {
@@ -440,44 +441,72 @@ async function loadUsers() {
   }
 }
 
-$('#passwordForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const form = e.target;
-  try {
-    await api('PATCH', '/api/users', { current: form.elements.current.value, password: form.elements.password.value });
-    form.reset();
-    toast('Password changed');
-  } catch (err) {
-    toast(err.message, 'error');
-  }
-});
+function openUser(u) {
+  editingUser = u || null;
+  userForm.reset();
+  const el = userForm.elements;
+  $('#userDialogTitle').textContent = u ? 'Edit user' : 'Add user';
+  $('#passHint').textContent = u ? '(leave empty to keep the current one)' : '(8+ characters)';
+  el.namedItem('name').value = u?.name || '';
+  el.namedItem('email').value = u?.email || '';
+  el.namedItem('password').required = !u;
+  el.namedItem('role').value = u?.role || 'staff';
+  el.namedItem('active').checked = u ? u.active : true;
+  const self = u?.id === me.id;
+  el.namedItem('role').disabled = self;
+  el.namedItem('active').disabled = self;
+  // Your own password is changed below the list, where the current one is checked
+  el.namedItem('password').closest('.field').hidden = self;
+  $('[data-error]', userForm).textContent = '';
+  userDialog.showModal();
+}
 
-$('#userForm').addEventListener('submit', async (e) => {
+$('#addUserBtn').addEventListener('click', () => openUser());
+
+userForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const form = e.target;
+  const el = userForm.elements;
+  const body = {
+    id: editingUser?.id,
+    name: el.namedItem('name').value,
+    email: el.namedItem('email').value,
+    password: el.namedItem('password').value,
+    role: el.namedItem('role').value,
+    active: el.namedItem('active').checked,
+  };
   try {
-    const { users } = await api('POST', '/api/users', Object.fromEntries(new FormData(form)));
-    form.reset();
+    const { users } = await api(editingUser ? 'PATCH' : 'POST', '/api/users', body);
+    if (editingUser?.id === me.id) me = users.find((u) => u.id === me.id);
     renderUsers(users);
-    toast('User added');
+    userDialog.close();
+    toast('User saved');
   } catch (err) {
-    toast(err.message, 'error');
+    $('[data-error]', userForm).textContent = err.message;
   }
 });
 
 $('#userList').addEventListener('click', async (e) => {
-  const reset = e.target.closest('[data-reset]')?.dataset.reset;
+  const edit = e.target.closest('[data-edit-user]')?.dataset.editUser;
   const remove = e.target.closest('[data-remove-user]')?.dataset.removeUser;
+  if (edit) return openUser(userRows.find((u) => u.id === edit));
+  if (!remove || !confirm(`Remove ${userRows.find((u) => u.id === remove).email}? They will be logged out.`)) return;
   try {
-    if (reset) {
-      const password = prompt(`New password for ${reset} (8+ characters):`);
-      if (!password) return;
-      await api('PATCH', '/api/users', { id: reset, password });
-      toast('Password reset');
-    } else if (remove && confirm(`Remove ${remove}?`)) {
-      renderUsers((await api('DELETE', '/api/users', { id: remove })).users);
-      toast('User removed');
-    }
+    renderUsers((await api('DELETE', '/api/users', { id: remove })).users);
+    toast('User removed');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+});
+
+$('#passwordForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const { current, password, repeat } = Object.fromEntries(new FormData(form));
+  if (password !== repeat) return toast('The two new passwords do not match.', 'error');
+  try {
+    await api('PATCH', '/api/users', { action: 'password', current, password });
+    form.reset();
+    toast('Password changed');
   } catch (err) {
     toast(err.message, 'error');
   }
@@ -836,7 +865,7 @@ settingsForm.addEventListener('submit', async (e) => {
   try {
     const res = await api('GET', '/api/login');
     if (res.authed) await enterApp(res.user);
-    else { showLogin(); setupMode(res.needsSetup); }
+    else showLogin();
   } catch (err) {
     showLogin('Could not reach the server: ' + err.message);
   }
