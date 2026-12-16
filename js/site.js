@@ -30,7 +30,8 @@
   function buyLink(p, settings) {
     if (p.buyLink) return { href: p.buyLink, label: 'Buy Now', external: true, wa: false };
     const wa = waLink(settings.whatsapp, `Hi DetanZa, I want to order: ${p.name}${p.size ? ' (' + p.size + ')' : ''}`);
-    if (wa) return { href: wa, label: 'Order on WhatsApp', external: true, wa: true };
+    // Orders go through the product page form, so they are saved before WhatsApp opens
+    if (wa) return { href: `${productUrl(p)}#orderForm`, label: 'Order Now', external: false, wa: true };
     return { href: '/#contact', label: 'Enquire', external: false, wa: false };
   }
 
@@ -235,12 +236,31 @@
     }
   }
 
+  /** Order / inquiry form: save it, then open WhatsApp with the same details. */
+  function sendForm(form, number, data, message) {
+    const status = form.querySelector('.form-status');
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    status.textContent = 'Sending…';
+    fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      .then(async (res) => ({ res, body: await res.json().catch(() => ({})) }))
+      .catch(() => ({ res: { ok: false, status: 0 }, body: {} }))
+      .then(({ res, body }) => {
+        button.disabled = false;
+        if (res.status === 400) { status.textContent = body.error; return; }
+        const link = waLink(number, message(body.id));
+        status.innerHTML = `${res.ok ? `Saved${body.id ? ` as <b>${esc(body.id)}</b>` : ''}. ` : ''}<a href="${esc(link)}">Tap here if WhatsApp does not open.</a>`;
+        location.href = link;
+      });
+  }
+
   setupMenu();
   const ready = loadContent().then((content) => {
+    content.settings.whatsapp ||= '919979624404'; // ordering must never be left without a number
     applySettings(content.settings);
     setupVideoModal(content.videos);
     return content;
   });
 
-  window.DZ = { ready, esc, money, discount, waLink, buyLink, productUrl, productCard, videoCard, youtubeId, img, videoPoster, ICONS };
+  window.DZ = { ready, sendForm, esc, money, discount, waLink, buyLink, productUrl, productCard, videoCard, youtubeId, img, videoPoster, ICONS };
 })();

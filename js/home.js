@@ -8,6 +8,45 @@ DZ.ready.then(({ settings, products, videos }) => {
     stage.outerHTML = `<img class="hero-custom" src="${esc(img(settings.heroImage, 900))}" alt="DetanZa™ products" fetchpriority="high">`;
   }
 
+  // Editable homepage sections (Admin → Site Settings). Text is updated in place so animations keep working.
+  const rows = (v) => String(v || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const pair = (l) => { const i = l.indexOf('|'); return i < 0 ? [l, ''] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; };
+  const fillCards = (selector, value) => {
+    const lines = rows(value);
+    document.querySelectorAll(selector).forEach((card, i) => {
+      if (!lines[i]) return;
+      const [title, text] = pair(lines[i]);
+      card.querySelector('h3').textContent = title;
+      card.querySelector('p').textContent = text;
+    });
+  };
+  fillCards('.spot-panel', settings.spotlight);
+  fillCards('.active-card', settings.actives);
+  fillCards('.step2', settings.steps);
+
+  const marks = rows(settings.highlights);
+  const track = document.querySelector('.marquee-row:not(.reverse) .marquee-track');
+  if (marks.length && track) track.innerHTML = [...marks, ...marks].map((m) => `<span>${esc(m)}</span><i>✦</i>`).join('');
+
+  const faq = rows(settings.faq);
+  if (faq.length) {
+    document.querySelector('.faq-list').innerHTML = faq
+      .map(pair)
+      .map(([q, a]) => `<details class="faq-item"><summary>${esc(q)}</summary><div class="faq-a"><p>${esc(a)}</p></div></details>`)
+      .join('');
+  }
+
+  // Inquiry form
+  const inquiry = document.getElementById('inquiryForm');
+  if (settings.whatsapp) {
+    inquiry.hidden = false;
+    inquiry.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(inquiry));
+      DZ.sendForm(inquiry, settings.whatsapp, { ...d, type: 'inquiry' }, () => `Hi DetanZa, I have a question.\n${d.message}\nName: ${d.name}\nMobile: ${d.phone}`);
+    });
+  }
+
   // Spotlight "Order Now" → WhatsApp with Tan Vanish pre-filled
   const spotOrder = document.getElementById('spotOrder');
   const tanVanish = products.find((p) => p.id === 'tan-vanish-cream');

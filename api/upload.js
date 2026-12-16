@@ -1,4 +1,4 @@
-import { cloudinaryConfig, cloudinarySign, isAuthed, readBody } from './_lib.js';
+import { cloudinaryConfig, cloudinarySign, getUser, readBody } from './_lib.js';
 
 const RULES = {
   image: { folder: 'detanza/images', formats: 'jpg,jpeg,png,webp,avif,gif' },
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  if (!isAuthed(req)) return res.status(401).json({ error: 'Please log in again.' });
+  if (!(await getUser(req).catch(() => null))) return res.status(401).json({ error: 'Please log in again.' });
 
   const kind = readBody(req).kind === 'video' ? 'video' : 'image';
   const rule = RULES[kind];

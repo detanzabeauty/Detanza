@@ -18,13 +18,18 @@ export default {
     aboutTitle: 'About DetanZa™',
     aboutText:
       'DetanZa™ is a beauty and skincare brand focused on simple, effective care for every skin. Our first launch, Tan Vanish Cream, brings a salon-style de-tan ritual home in three easy parts. We show you exactly how to use every product, so you get the best results every time.',
-    whatsapp: '',
-    email: '',
+    whatsapp: '919979624404',
+    email: 'detanza.beauty@gmail.com',
     phone: '',
     address: '',
     instagram: '',
     facebook: '',
     youtube: '',
+    highlights: 'Helps Reduce Tan\nReveals Natural Glow\nRestores Even Skin Tone\npH Balanced\nGentle on Skin',
+    spotlight: 'Helps reduce tan in 20 mins | A salon-style de-tan ritual at home: mix, apply and rinse in about 20 minutes.\npH balanced | Formulated to be pH balanced for a comfortable de-tan experience.\nGentle on skin | Finish with the Barrier Protect Pre & Post Polish Cream, made with ceramides, niacinamide and shea butter.\nDeep cleansing & brightening | Helps reveal your natural glow and restore an even skin tone.',
+    actives: 'Glutathione | A well-known skincare antioxidant, loved for its role in brighter-looking skin.\nKojic Acid | Helps reduce the look of tan and uneven skin tone.\nAlpha Hydroxy Acid | Gently exfoliates for smoother, brighter-looking skin.',
+    steps: 'Patch test | Apply a little on your forearm and wait 24 hours.\nMix | Mix the Gluta-Kojic Powder with the Lotion for 2 minutes.\nApply | Spread an even layer on the tanned area.\nWait 10–20 min | The pack turns from pink to white.\nRinse & cream | Rinse with water, then apply the Barrier Protect Cream.\nScan QR | Scan the code on the box to watch the video.',
+    faq: 'How often should I use Tan Vanish Cream? | Once a week, preferably in the evening. Do not use it daily, or in both the morning and night.\nHow long do I leave it on? | After mixing, apply and wait 10–20 minutes. The pack turns from pink to white. Then rinse with water and apply the Barrier Protect Cream.\nDo I need a patch test? | Yes, before each use. Apply a little on your forearm and wait 24 hours. If irritation occurs, consult a doctor.\nWhat\'s inside the kit? | Three parts: Gluta-Kojic Lotion, Gluta-Kojic Powder, and Barrier Protect Pre & Post Polish Cream.\nWhere should I not apply it? | Do not apply on beard, eyebrows or moustache. It contains lightening agents that may turn hair golden while removing tan. For external use only.\nHow do I order? | Tap "Order on WhatsApp" on any product. Your message is pre-filled with the product name, so just hit send.',
   },
   products: [
     {

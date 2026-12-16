@@ -35,6 +35,8 @@ function youtubeId(url) {
 }
 
 let content = null;
+let me = null;
+let needsSetup = false;
 
 /* ---------------- API ---------------- */
 async function api(method, path, body) {
@@ -46,7 +48,7 @@ async function api(method, path, body) {
   });
   let data = {};
   try { data = await res.json(); } catch { /* empty body */ }
-  if (res.status === 401 && path !== '/api/login') {
+  if (res.status === 401 && path !== '/api/login' && me) {
     showLogin('Your session has expired. Please log in again.');
   }
   if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
@@ -300,40 +302,185 @@ function showLogin(message = '') {
   $('#loginView').hidden = false;
   $('#loginError').textContent = message;
   $$('dialog[open]').forEach((d) => d.close());
-  $('#loginPassword').focus();
+  $('#loginUsername').focus();
 }
 
-async function enterApp() {
+async function enterApp(user) {
+  me = user;
   content = await api('GET', `/api/content?fresh=1&t=${Date.now()}`);
   $('#loginView').hidden = true;
   $('#appView').hidden = false;
   renderAll();
   fillSettings();
   const tab = location.hash.slice(1);
-  if (['products', 'videos', 'settings'].includes(tab)) selectTab(tab);
+  selectTab(['orders', 'products', 'videos', 'settings', 'users'].includes(tab) ? tab : 'orders');
+  await Promise.all([loadOrders(), loadUsers()]);
+}
+
+function setupMode(on) {
+  needsSetup = on;
+  $$('[data-setup]').forEach((el) => { el.hidden = !on; });
+  $('#loginIntro').textContent = on ? 'First time here: create the owner account.' : 'Log in to manage orders, products and site content.';
+  $('#loginBtn').textContent = on ? 'Create account' : 'Log in';
+  $('#loginPassword').autocomplete = on ? 'new-password' : 'current-password';
 }
 
 $('#loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = $('#loginBtn');
   btn.disabled = true;
-  btn.textContent = 'Logging in…';
   $('#loginError').textContent = '';
   try {
-    await api('POST', '/api/login', { password: $('#loginPassword').value });
-    $('#loginPassword').value = '';
-    await enterApp();
+    const { user } = await api('POST', '/api/login', {
+      action: needsSetup ? 'setup' : 'login',
+      username: $('#loginUsername').value,
+      password: $('#loginPassword').value,
+      setupKey: $('#setupKey').value,
+      name: $('#setupName').value,
+    });
+    e.target.reset();
+    setupMode(false);
+    await enterApp(user);
   } catch (err) {
     $('#loginError').textContent = err.message;
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Log in';
   }
 });
 
 $('#logoutBtn').addEventListener('click', async () => {
   try { await api('DELETE', '/api/login'); } catch { /* ignore */ }
-  showLogin();
+  me = null;
+  location.reload(); // clears orders and user lists from the page
+});
+
+/* ---------------- Orders ---------------- */
+const STATUSES = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+let orders = [];
+
+async function loadOrders() {
+  try {
+    ({ orders } = await api('GET', `/api/orders?t=${Date.now()}`));
+    renderOrders();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+function renderOrders() {
+  $('#orderCount').textContent = orders.filter((o) => o.status === 'new').length;
+  $('#orderList').innerHTML = orders.length
+    ? orders.map((o) => {
+        const phone = o.phone.length === 10 ? `91${o.phone}` : o.phone;
+        return `
+      <div class="order card">
+        <div class="order-head">
+          <strong>${esc(o._id)}</strong>
+          <span class="tag ${o.type === 'order' ? 'tag-pink' : ''}">${o.type === 'order' ? 'Order' : 'Inquiry'}</span>
+          <span class="order-date">${esc(new Date(o.createdAt).toLocaleString('en-IN'))}</span>
+        </div>
+        ${o.type === 'order' ? `<p><b>${esc(o.productName)}</b> × ${o.qty}${o.total != null ? ` = ${money(o.total)}` : ''}</p>` : ''}
+        <p>${esc(o.name)} · <a href="tel:+${esc(phone)}">${esc(o.phone)}</a></p>
+        ${o.address ? `<p>${esc(o.address)}</p>` : ''}
+        ${o.message ? `<p>“${esc(o.message)}”</p>` : ''}
+        <div class="item-actions">
+          <select data-status="${esc(o._id)}" aria-label="Status">${STATUSES.map((s) => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+          <a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/${esc(phone)}?text=${encodeURIComponent(`Hi ${o.name}, this is DetanZa about your ${o.type} ${o._id}.`)}">WhatsApp</a>
+          ${me.role === 'owner' ? `<button type="button" class="icon-btn danger" data-del="${esc(o._id)}" aria-label="Delete">${ICON_TRASH}</button>` : ''}
+        </div>
+      </div>`;
+      }).join('')
+    : `<div class="empty-admin"><strong>No orders yet</strong>Orders and inquiries from the website appear here.</div>`;
+}
+
+$('#refreshOrders').addEventListener('click', loadOrders);
+$('#orderList').addEventListener('change', async (e) => {
+  const id = e.target.dataset.status;
+  if (!id) return;
+  try {
+    await api('PATCH', '/api/orders', { id, status: e.target.value });
+    orders.find((o) => o._id === id).status = e.target.value;
+    renderOrders();
+    toast('Status updated');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+});
+$('#orderList').addEventListener('click', async (e) => {
+  const id = e.target.closest('[data-del]')?.dataset.del;
+  if (!id || !confirm(`Delete ${id}? This cannot be undone.`)) return;
+  try {
+    await api('DELETE', '/api/orders', { id });
+    await loadOrders();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+});
+
+/* ---------------- Users ---------------- */
+function renderUsers(users) {
+  $('#userList').innerHTML = users
+    .map((u) => `
+      <div class="order card">
+        <div class="order-head"><strong>${esc(u.name)}</strong><span class="tag">${esc(u.role)}</span><span class="order-date">@${esc(u.id)}</span></div>
+        ${u.id === me.id ? '<p>This is you.</p>' : `<div class="item-actions">
+          <button type="button" class="btn btn-light btn-sm" data-reset="${esc(u.id)}">Reset password</button>
+          <button type="button" class="icon-btn danger" data-remove-user="${esc(u.id)}" aria-label="Remove user">${ICON_TRASH}</button>
+        </div>`}
+      </div>`)
+    .join('');
+}
+
+async function loadUsers() {
+  $('#ownerUsers').hidden = me.role !== 'owner';
+  try {
+    renderUsers((await api('GET', '/api/users')).users);
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+$('#passwordForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  try {
+    await api('PATCH', '/api/users', { current: form.elements.current.value, password: form.elements.password.value });
+    form.reset();
+    toast('Password changed');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+});
+
+$('#userForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  try {
+    const { users } = await api('POST', '/api/users', Object.fromEntries(new FormData(form)));
+    form.reset();
+    renderUsers(users);
+    toast('User added');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+});
+
+$('#userList').addEventListener('click', async (e) => {
+  const reset = e.target.closest('[data-reset]')?.dataset.reset;
+  const remove = e.target.closest('[data-remove-user]')?.dataset.removeUser;
+  try {
+    if (reset) {
+      const password = prompt(`New password for ${reset} (8+ characters):`);
+      if (!password) return;
+      await api('PATCH', '/api/users', { id: reset, password });
+      toast('Password reset');
+    } else if (remove && confirm(`Remove ${remove}?`)) {
+      renderUsers((await api('DELETE', '/api/users', { id: remove })).users);
+      toast('User removed');
+    }
+  } catch (err) {
+    toast(err.message, 'error');
+  }
 });
 
 /* ---------------- Tabs ---------------- */
@@ -648,6 +795,7 @@ const settingsUploads = new Set();
 const heroImage = mediaField($('[data-media="heroImage"]', settingsForm), { kind: 'image', uploads: settingsUploads });
 const SETTING_KEYS = [
   'announcement', 'heroEyebrow', 'heroTitle', 'heroSubtitle', 'heroCta', 'aboutTitle', 'aboutText',
+  'highlights', 'spotlight', 'actives', 'steps', 'faq',
   'whatsapp', 'phone', 'email', 'address', 'instagram', 'facebook', 'youtube',
 ];
 
@@ -686,9 +834,9 @@ settingsForm.addEventListener('submit', async (e) => {
 /* ---------------- Start ---------------- */
 (async function init() {
   try {
-    const { authed } = await api('GET', '/api/login');
-    if (authed) await enterApp();
-    else showLogin();
+    const res = await api('GET', '/api/login');
+    if (res.authed) await enterApp(res.user);
+    else { showLogin(); setupMode(res.needsSetup); }
   } catch (err) {
     showLogin('Could not reach the server: ' + err.message);
   }

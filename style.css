@@ -414,3 +414,26 @@ a.contact-card:hover { border-color: var(--pink); box-shadow: var(--shadow-sm); 
 .order-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 500; }
 .order-form input, .order-form textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; }
 .order-form .wide { grid-column: 1 / -1; }
+
+.order-form { scroll-margin-top: 90px; }
+.order-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.form-status:empty { display: none; }
+.form-status a { color: var(--pink); text-decoration: underline; }
+.form-note { font-size: 12px; color: var(--muted); }
+.inquiry { max-width: 640px; margin: 28px auto 0; grid-template-columns: 1fr 1fr; background: #fff; }
+.how-steps { max-width: 760px; display: grid; gap: 40px; }
+.how-steps h2 { font-size: 22px; margin-bottom: 18px; }
+.how-steps h3 { font-size: 16px; margin: 24px 0 6px; }
+.how-steps p { white-space: pre-line; color: var(--muted); margin-bottom: 20px; }
+@media (max-width: 560px) { .order-form, .inquiry { grid-template-columns: 1fr; } .order-form > * { grid-column: 1 / -1; } }
+/* A single product or video sits centred instead of alone in the left column */
+.product-grid:has(> .product-card:only-child) { grid-template-columns: minmax(0, 420px); justify-content: center; }
+.video-grid:has(> .video-card:only-child) { grid-template-columns: minmax(0, 640px); justify-content: center; }
+
+/* Enquiry popup */
+.enquiry-dialog { border: 0; padding: 0; margin: auto; width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 24px); border-radius: var(--radius-lg); }
+.enquiry-dialog::backdrop { background: rgba(20, 20, 30, .6); }
+.enquiry-dialog .order-form { position: relative; margin: 0; border: 0; grid-template-columns: 1fr; }
+.enquiry-dialog .order-form > * { grid-column: 1 / -1; }
+.enquiry-dialog h2 { padding-right: 36px; }
+.enquiry-close { position: absolute; top: 10px; right: 12px; border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: var(--muted); }

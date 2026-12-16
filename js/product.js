@@ -1,6 +1,6 @@
 /* DetanZa — product detail page (/product?id=...) */
 DZ.ready.then(({ settings, products, videos }) => {
-  const { esc, money, discount, buyLink, waLink, productCard, videoCard, img, ICONS } = DZ;
+  const { esc, money, discount, buyLink, productCard, videoCard, img, ICONS } = DZ;
   const root = document.getElementById('productRoot');
   const id = new URLSearchParams(location.search).get('id');
   const p = products.find((x) => x.id === id);
@@ -23,7 +23,6 @@ DZ.ready.then(({ settings, products, videos }) => {
   const images = [p.image, ...(p.gallery || [])].filter(Boolean);
   const off = discount(p);
   const buy = buyLink(p, settings);
-  const ask = waLink(settings.whatsapp, `Hi DetanZa, I have a question about ${p.name}.`);
   const linked = videos.filter((v) => v.productId === p.id);
   const related = linked.filter((v) => v.type !== 'review');
   const reviews = linked.filter((v) => v.type === 'review');
@@ -56,15 +55,19 @@ DZ.ready.then(({ settings, products, videos }) => {
         ${p.price != null ? `<p class="tax-note">Inclusive of all taxes</p>` : ''}
         <div class="pdp-actions">
           ${buy.wa ? `<a class="btn btn-wa" href="#orderForm">${ICONS.wa}${esc(buy.label)}</a>` : `<a class="btn btn-primary" href="${esc(buy.href)}" ${buy.external ? 'target="_blank" rel="noopener"' : ''}>${esc(buy.label)}</a>`}
-          ${ask && !buy.wa ? `<a class="btn btn-light" href="${esc(ask)}" target="_blank" rel="noopener">${ICONS.wa} Ask a question</a>` : ''}
+          <button type="button" class="btn btn-light" id="enquireBtn">${ICONS.wa} Enquire</button>
           ${related.length ? `<a class="btn btn-outline" href="#howto">Watch How to Use</a>` : ''}
         </div>
         ${buy.wa ? `<form class="order-form" id="orderForm">
-          <h2>Order details</h2>
+          <h2>Order this product</h2>
           <label>Quantity<input name="qty" type="number" min="1" max="20" value="1" required></label>
-          <label>Your name<input name="name" autocomplete="name" required></label>
-          <label class="wide">Delivery address with pincode<textarea name="address" rows="2" autocomplete="street-address" required></textarea></label>
-          <button class="btn btn-wa wide" type="submit">${ICONS.wa}Send order on WhatsApp</button>
+          <label>Your name<input name="name" autocomplete="name" minlength="2" maxlength="80" required></label>
+          <label class="wide">Mobile number<input name="phone" type="tel" autocomplete="tel" inputmode="tel" minlength="10" maxlength="16" required></label>
+          <label class="wide">Delivery address with pincode<textarea name="address" rows="2" autocomplete="street-address" minlength="10" maxlength="500" required></textarea></label>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn btn-wa wide" type="submit">${ICONS.wa}Place order on WhatsApp</button>
+          <p class="form-status wide" role="status"></p>
+          <p class="form-note wide">We save these details to process your order. Price, payment and delivery are confirmed on WhatsApp.</p>
         </form>` : ''}
         ${p.description ? `<div class="pdp-block"><h2>Description</h2><p>${esc(p.description)}</p></div>` : ''}
         ${(p.benefits || []).length ? `<div class="pdp-block"><h2>Key Benefits</h2><ul class="benefit-list">${p.benefits.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></div>` : ''}
@@ -73,6 +76,19 @@ DZ.ready.then(({ settings, products, videos }) => {
         ${p.caution ? `<details class="pdp-block pdp-acc"><summary><h2>Caution &amp; Storage</h2></summary><p>${esc(p.caution)}</p></details>` : ''}
       </div>
     </div>
+    <dialog class="enquiry-dialog" id="enquiryDialog" aria-labelledby="enquiryTitle">
+      <form class="order-form inquiry" id="enquiryForm">
+        <h2 id="enquiryTitle">Enquire about ${esc(p.name)}</h2>
+        <button type="button" class="enquiry-close" aria-label="Close">&times;</button>
+        <label class="wide">Your name<input name="name" autocomplete="name" minlength="2" maxlength="80" required></label>
+        <label class="wide">Mobile number<input name="phone" type="tel" autocomplete="tel" minlength="10" maxlength="16" required></label>
+        <label class="wide">City / address<input name="address" autocomplete="street-address" maxlength="500"></label>
+        <label class="wide">Your question<textarea name="message" rows="3" maxlength="800" required>I want to know more about ${esc(p.name)}.</textarea></label>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn-wa wide" type="submit">${ICONS.wa}Send on WhatsApp</button>
+        <p class="form-status wide" role="status"></p>
+      </form>
+    </dialog>
     ${related.length ? `
       <section id="howto" style="padding-bottom:56px">
         <div class="section-head"><div><h2>How to Use — Video</h2><p>Watch and follow along.</p></div></div>
@@ -84,21 +100,27 @@ DZ.ready.then(({ settings, products, videos }) => {
         <div class="video-grid">${reviews.map((v) => videoCard(v, products)).join('')}</div>
       </section>` : ''}`;
 
-  // Order form → pre-filled WhatsApp message
-  document.getElementById('orderForm')?.addEventListener('submit', (e) => {
+  // Order form: saved in the admin panel, then sent on WhatsApp
+  const form = document.getElementById('orderForm');
+  form?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const f = new FormData(e.target);
-    const text = `Hi DetanZa, I want to order:\n${p.name} × ${f.get('qty')}\nName: ${f.get('name')}\nAddress: ${f.get('address')}`;
-    window.open(waLink(settings.whatsapp, text), '_blank', 'noopener');
+    const d = Object.fromEntries(new FormData(form));
+    DZ.sendForm(form, settings.whatsapp, { ...d, productId: p.id, qty: Number(d.qty) }, (orderId) =>
+      `Hi DetanZa, I want to order:\n${p.name} × ${d.qty}${orderId ? `\nOrder no: ${orderId}` : ''}\nName: ${d.name}\nMobile: ${d.phone}\nAddress: ${d.address}`);
+  });
+  // Enquiry popup: customer details are saved and sent on WhatsApp
+  const dialog = document.getElementById('enquiryDialog');
+  const enquiry = document.getElementById('enquiryForm');
+  document.getElementById('enquireBtn').addEventListener('click', () => dialog.showModal());
+  dialog.querySelector('.enquiry-close').addEventListener('click', () => dialog.close());
+  enquiry.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(enquiry));
+    DZ.sendForm(enquiry, settings.whatsapp, { ...d, type: 'inquiry', message: `${p.name}: ${d.message}` }, (id) =>
+      `Hi DetanZa, I have an enquiry.\nProduct: ${p.name}${id ? `\nRef: ${id}` : ''}\nName: ${d.name}\nMobile: ${d.phone}${d.address ? `\nAddress: ${d.address}` : ''}\nQuestion: ${d.message}`);
   });
 
-  // Gallery thumbnails
-  root.querySelectorAll('.pdp-thumbs button').forEach((btn) =>
-    btn.addEventListener('click', () => {
-      document.getElementById('pdpMainImg').src = btn.dataset.src;
-      root.querySelectorAll('.pdp-thumbs button').forEach((b) => b.setAttribute('aria-current', String(b === btn)));
-    })
-  );
+  if (location.hash === '#orderForm') form?.scrollIntoView();
 
   // Related products: same category first
   const others = products

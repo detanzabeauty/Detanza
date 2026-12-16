@@ -32,4 +32,19 @@ DZ.ready.then(({ products, videos: all }) => {
   });
 
   render();
+
+  // Written steps and cautions under the videos (the box QR code opens this page)
+  const withSteps = products.filter((p) => (p.howToUse || []).length);
+  if (withSteps.length) {
+    document.getElementById('howSteps').innerHTML = withSteps
+      .map((p) => `
+        <article>
+          <h2>${esc(p.name)}: step by step</h2>
+          <ol class="step-list">${p.howToUse.filter((s) => !/scan the qr/i.test(s)).map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+          ${p.caution ? `<h3>Caution &amp; storage</h3><p>${esc(p.caution)}</p>` : ''}
+          <a class="btn btn-primary" href="${DZ.productUrl(p)}">View product &amp; order</a>
+        </article>`)
+      .join('');
+    document.getElementById('stepsSection').hidden = false;
+  }
 });

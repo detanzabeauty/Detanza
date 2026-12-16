@@ -31,7 +31,7 @@ Project → **Settings** → **Environment Variables** → add these for **Produ
 |---|---|
 | `MONGODB_URI` | your full MongoDB connection string (with username and password) |
 | `CLOUDINARY_URL` | `cloudinary://API_KEY:API_SECRET@CLOUD_NAME` (Cloudinary dashboard → API Keys) |
-| `ADMIN_PASSWORD` | a long, private password for `/admin` |
+| `ADMIN_PASSWORD` | one-time setup key, used only to create the first owner account |
 | `MONGODB_DB` | *(optional)* database name, default `detanza` |
 
 Then **Redeploy** (Deployments → ⋯ → Redeploy).
@@ -43,7 +43,14 @@ Open `https://www.detanza.com/admin`, log in, then:
 - **How-to Videos** → **+ Add video** (upload a file or paste a YouTube link).
 
 Changes appear on the public site within about 30 seconds (edge caching).
-To change the admin password, update `ADMIN_PASSWORD` and redeploy. Every existing session is logged out.
+### Admin users
+On the first visit, `/admin` asks for the setup key and creates the **owner** account. After that, users and
+passwords are stored in MongoDB and managed in **Admin → Users** (roles: owner, staff).
+
+### Orders
+Order and inquiry forms are saved to **Admin → Orders**, then opened in WhatsApp. There is no online payment.
+
+The QR code printed on the box opens `https://www.detanza.com/how-to-use`. Do not rename that page.
 
 ## Storage limits to know (Cloudinary free plan)
 

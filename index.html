@@ -392,6 +392,15 @@
           </div>
         </div>
         <div class="contact-grid" id="contactGrid"></div>
+        <form class="order-form inquiry" id="inquiryForm" hidden>
+          <h2>Send an inquiry</h2>
+          <label>Your name<input name="name" autocomplete="name" minlength="2" maxlength="80" required></label>
+          <label>Mobile number<input name="phone" type="tel" autocomplete="tel" minlength="10" maxlength="16" required></label>
+          <label class="wide">Your question<textarea name="message" rows="3" maxlength="1000" required></textarea></label>
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn btn-wa wide" type="submit">Send on WhatsApp</button>
+          <p class="form-status wide" role="status"></p>
+        </form>
       </div>
     </section>
   </main>

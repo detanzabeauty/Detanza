@@ -13,48 +13,71 @@ const SESSION_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
 export const DEFAULT_CONTENT = defaults;
 
-/* ---------------- Auth ---------------- */
-function adminPassword() {
-  const p = process.env.ADMIN_PASSWORD;
-  if (!p) throw new Error('ADMIN_PASSWORD is not configured on the server.');
-  return p;
+/* ---------------- Auth: users and sessions live in MongoDB ---------------- */
+const hash = (v) => crypto.createHash('sha256').update(String(v)).digest('hex');
+
+export function safeEqual(a, b) {
+  return crypto.timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
 }
 
-function sign(value) {
-  return crypto
-    .createHmac('sha256', `detanza-session:${adminPassword()}`)
-    .update(value)
-    .digest('base64url');
+export function passwordRecord(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return { salt, hash: crypto.scryptSync(String(password), salt, 64).toString('hex') };
 }
 
-function safeEqual(a, b) {
-  const ha = crypto.createHash('sha256').update(String(a)).digest();
-  const hb = crypto.createHash('sha256').update(String(b)).digest();
-  return crypto.timingSafeEqual(ha, hb);
+export function verifyPassword(password, user) {
+  // Always do the hashing work, so unknown usernames take as long as wrong passwords.
+  const given = crypto.scryptSync(String(password), user?.salt || 'no-user', 64);
+  return !!user && crypto.timingSafeEqual(given, Buffer.from(user.hash, 'hex'));
 }
 
-export function checkPassword(input) {
-  return safeEqual(input || '', adminPassword());
+const cookie = (value, maxAge) => `${COOKIE_NAME}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+export const clearedCookie = cookie('', 0);
+
+function sessionToken(req) {
+  const m = (req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE_NAME}=([A-Za-z0-9_-]+)`));
+  return m ? m[1] : '';
 }
 
-export function sessionCookie() {
-  const exp = String(Date.now() + SESSION_SECONDS * 1000);
-  return `${COOKIE_NAME}=${exp}.${sign(exp)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_SECONDS}`;
+export async function createSession(userId) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const db = await getDb();
+  await db.collection('sessions').insertOne({ _id: hash(token), userId, expires: new Date(Date.now() + SESSION_SECONDS * 1000) });
+  await db.collection('sessions').createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
+  return cookie(token, SESSION_SECONDS);
 }
 
-export const clearedCookie = `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
+export async function endSession(req) {
+  const token = sessionToken(req);
+  if (token) await (await getDb()).collection('sessions').deleteOne({ _id: hash(token) });
+}
 
-export function isAuthed(req) {
-  try {
-    const raw = req.headers.cookie || '';
-    const match = raw.match(new RegExp(`(?:^|;\\s*)${COOKIE_NAME}=([^;]+)`));
-    if (!match) return false;
-    const [exp, sig] = match[1].split('.');
-    if (!exp || !sig || Number(exp) < Date.now()) return false;
-    return safeEqual(sig, sign(exp));
-  } catch {
-    return false;
-  }
+export const publicUser = (u) => ({ id: u._id, name: u.name, role: u.role });
+
+/** The logged-in admin user, or null. */
+export async function getUser(req) {
+  const token = sessionToken(req);
+  if (!token) return null;
+  const db = await getDb();
+  const session = await db.collection('sessions').findOne({ _id: hash(token), expires: { $gt: new Date() } });
+  if (!session) return null;
+  const user = await db.collection('users').findOne({ _id: session.userId });
+  return user ? publicUser(user) : null;
+}
+
+/* ---------------- Rate limiting ---------------- */
+export const clientIp = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+
+/** Counts one hit for `key`; true when it is over `max` hits within `seconds`. */
+export async function overLimit(key, max, seconds) {
+  const limits = (await getDb()).collection('limits');
+  await limits.deleteOne({ _id: key, expires: { $lt: new Date() } });
+  const doc = await limits.findOneAndUpdate(
+    { _id: key },
+    { $inc: { count: 1 }, $setOnInsert: { expires: new Date(Date.now() + seconds * 1000) } },
+    { upsert: true, returnDocument: 'after' }
+  );
+  return doc.count > max;
 }
 
 export function readBody(req) {
@@ -110,7 +133,12 @@ export function normalizeContent(input) {
     heroImage: url(s.heroImage),
     aboutTitle: str(s.aboutTitle ?? d.aboutTitle, 120),
     aboutText: str(s.aboutText ?? d.aboutText, 3000),
-    whatsapp: str(s.whatsapp, 20).replace(/[^\d]/g, ''),
+    whatsapp: str(s.whatsapp || d.whatsapp, 20).replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'),
+    highlights: str(s.highlights ?? d.highlights, 600),
+    spotlight: str(s.spotlight ?? d.spotlight, 1500),
+    actives: str(s.actives ?? d.actives, 1000),
+    steps: str(s.steps ?? d.steps, 1500),
+    faq: str(s.faq ?? d.faq, 4000),
     email: str(s.email, 120),
     phone: str(s.phone, 30),
     address: str(s.address, 300),
@@ -163,7 +191,7 @@ export function normalizeContent(input) {
 
 /* ---------------- Data storage (MongoDB) ---------------- */
 // Reuse one connection across serverless invocations.
-function getDb() {
+export function getDb() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error('MONGODB_URI is not configured on the server.');
   if (!globalThis.__dzMongo) {

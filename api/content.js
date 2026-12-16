@@ -1,4 +1,4 @@
-import { DEFAULT_CONTENT, isAuthed, normalizeContent, readBody, readContent, writeContent } from './_lib.js';
+import { DEFAULT_CONTENT, getUser, normalizeContent, readBody, readContent, writeContent } from './_lib.js';
 
 export default async function handler(req, res) {
   if (req.method === 'GET') {
@@ -23,8 +23,8 @@ export default async function handler(req, res) {
 
   if (req.method === 'PUT') {
     res.setHeader('Cache-Control', 'no-store');
-    if (!isAuthed(req)) return res.status(401).json({ error: 'Please log in again.' });
     try {
+      if (!(await getUser(req))) return res.status(401).json({ error: 'Please log in again.' });
       const clean = normalizeContent(readBody(req));
       await writeContent(clean);
       return res.status(200).json(clean);

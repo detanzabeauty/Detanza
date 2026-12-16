@@ -19,11 +19,11 @@
     <form class="login-card" id="loginForm">
       <img src="/logo-cropped.png" alt="DetanZa™" class="login-logo">
       <h1>Admin Panel</h1>
-      <p>Log in to manage products, videos and site content.</p>
-      <label class="field">
-        <span>Password</span>
-        <input type="password" id="loginPassword" autocomplete="current-password" required>
-      </label>
+      <p id="loginIntro">Log in to manage orders, products and site content.</p>
+      <label class="field" data-setup hidden><span>Setup key <small>(the ADMIN_PASSWORD value, asked only once)</small></span><input type="password" id="setupKey" autocomplete="off"></label>
+      <label class="field" data-setup hidden><span>Your name</span><input id="setupName" maxlength="60" autocomplete="name"></label>
+      <label class="field"><span>Username</span><input id="loginUsername" autocomplete="username" autocapitalize="none" required></label>
+      <label class="field"><span>Password</span><input type="password" id="loginPassword" autocomplete="current-password" required></label>
       <p class="form-error" id="loginError" role="alert"></p>
       <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Log in</button>
       <a class="back-link" href="/">&larr; Back to website</a>
@@ -42,15 +42,26 @@
         </div>
       </div>
       <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
-        <button type="button" role="tab" class="admin-tab" data-tab="products" aria-selected="true">Products <span class="count" id="productCount">0</span></button>
+        <button type="button" role="tab" class="admin-tab" data-tab="orders" aria-selected="true">Orders <span class="count" id="orderCount">0</span></button>
+        <button type="button" role="tab" class="admin-tab" data-tab="products" aria-selected="false">Products <span class="count" id="productCount">0</span></button>
         <button type="button" role="tab" class="admin-tab" data-tab="videos" aria-selected="false">Videos <span class="count" id="videoCount">0</span></button>
         <button type="button" role="tab" class="admin-tab" data-tab="settings" aria-selected="false">Site Settings</button>
+        <button type="button" role="tab" class="admin-tab" data-tab="users" aria-selected="false">Users</button>
       </nav>
     </header>
 
     <main class="admin-main">
+      <!-- Orders -->
+      <section class="panel" id="panel-orders" role="tabpanel">
+        <div class="panel-head">
+          <div><h2>Orders &amp; inquiries</h2><p>Everything customers send from the website. Confirm payment and delivery on WhatsApp.</p></div>
+          <button class="btn btn-light btn-sm" type="button" id="refreshOrders">Refresh</button>
+        </div>
+        <div class="item-list" id="orderList"></div>
+      </section>
+
       <!-- Products -->
-      <section class="panel" id="panel-products" role="tabpanel">
+      <section class="panel" id="panel-products" role="tabpanel" hidden>
         <div class="panel-head">
           <div>
             <h2>Products</h2>
@@ -105,6 +116,15 @@
           </fieldset>
 
           <fieldset class="card">
+            <legend>Homepage sections</legend>
+            <label class="field"><span>Moving highlights strip <small>(one per line)</small></span><textarea name="highlights" rows="5" maxlength="600"></textarea></label>
+            <label class="field"><span>Product spotlight <small>(4 lines: Title | Text)</small></span><textarea name="spotlight" rows="5" maxlength="1500"></textarea></label>
+            <label class="field"><span>Hero actives <small>(3 lines: Name | Text)</small></span><textarea name="actives" rows="4" maxlength="1000"></textarea></label>
+            <label class="field"><span>Steps to glow <small>(6 lines: Title | Text)</small></span><textarea name="steps" rows="7" maxlength="1500"></textarea></label>
+            <label class="field"><span>FAQ <small>(one per line: Question | Answer)</small></span><textarea name="faq" rows="8" maxlength="4000"></textarea></label>
+          </fieldset>
+
+          <fieldset class="card">
             <legend>Contact &amp; ordering</legend>
             <label class="field">
               <span>WhatsApp number <small>(with country code, e.g. 919876543210) — used for all "Order on WhatsApp" buttons</small></span>
@@ -128,6 +148,32 @@
             <button class="btn btn-primary" type="submit">Save settings</button>
           </div>
         </form>
+      </section>
+
+      <!-- Users -->
+      <section class="panel" id="panel-users" role="tabpanel" hidden>
+        <div class="panel-head"><div><h2>Users</h2><p>Who can log in to this admin panel.</p></div></div>
+        <form class="card" id="passwordForm">
+          <h3>Change my password</h3>
+          <div class="grid-2">
+            <label class="field"><span>Current password</span><input type="password" name="current" autocomplete="current-password" required></label>
+            <label class="field"><span>New password <small>(8+ characters)</small></span><input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+          </div>
+          <button class="btn btn-primary btn-sm" type="submit">Change password</button>
+        </form>
+        <div id="ownerUsers" hidden>
+          <form class="card" id="userForm">
+            <h3>Add a user</h3>
+            <div class="grid-2">
+              <label class="field"><span>Name</span><input name="name" maxlength="60" required></label>
+              <label class="field"><span>Username</span><input name="username" maxlength="30" pattern="[A-Za-z0-9._\-]{3,30}" autocapitalize="none" autocomplete="off" required></label>
+              <label class="field"><span>Password <small>(8+ characters)</small></span><input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+              <label class="field"><span>Role</span><select name="role"><option value="staff">Staff: orders, products, content</option><option value="owner">Owner: everything, including users</option></select></label>
+            </div>
+            <button class="btn btn-primary btn-sm" type="submit">Add user</button>
+          </form>
+          <div class="item-list" id="userList"></div>
+        </div>
       </section>
     </main>
   </div>

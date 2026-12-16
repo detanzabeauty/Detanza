@@ -1,4 +1,4 @@
-import { cloudinaryConfig, cloudinarySign, isAuthed, parseMediaUrl, readBody } from './_lib.js';
+import { cloudinaryConfig, cloudinarySign, getUser, parseMediaUrl, readBody } from './_lib.js';
 
 // Deletes uploaded images/videos from Cloudinary when they are no longer used.
 export default async function handler(req, res) {
@@ -7,7 +7,7 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'DELETE');
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  if (!isAuthed(req)) return res.status(401).json({ error: 'Please log in again.' });
+  if (!(await getUser(req).catch(() => null))) return res.status(401).json({ error: 'Please log in again.' });
 
   const body = readBody(req);
   const targets = (Array.isArray(body.urls) ? body.urls : [])
